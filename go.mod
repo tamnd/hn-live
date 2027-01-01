@@ -4,6 +4,7 @@ go 1.27.0
 
 require (
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
+	github.com/spf13/cobra v1.10.2
 	golang.org/x/sync v0.25.0
 )
 
@@ -14,9 +15,11 @@ require (
 	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/google/flatbuffers v25.12.19+incompatible // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/klauspost/compress v1.19.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/pierrec/lz4/v4 v4.1.33 // indirect
+	github.com/spf13/pflag v1.0.9 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	go.duckdb.org/libduckdb/darwin-amd64 v0.20001.0 // indirect
 	go.duckdb.org/libduckdb/darwin-arm64 v0.20001.0 // indirect
