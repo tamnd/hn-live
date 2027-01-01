@@ -1,0 +1,66 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds the binaries and publishes a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # DuckDB is a C++ library, so every system builds its own binary. The older
+    # Ubuntu keeps the Linux ones working on older distributions.
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, os: linux, arch: amd64}
+          - {runner: ubuntu-22.04-arm, os: linux, arch: arm64}
+          - {runner: macos-latest, os: darwin, arch: arm64}
+          - {runner: macos-latest, os: darwin, arch: amd64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Build
+        env:
+          CGO_ENABLED: "1"
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          VERSION: ${{ github.ref_name }}
+          NAME: hn-live_${{ github.ref_name }}_${{ matrix.os }}_${{ matrix.arch }}
+        run: |
+          mkdir -p "dist/$NAME"
+          go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "dist/$NAME/hn-live" ./cmd/hn-live
+          cp LICENSE README.md "dist/$NAME/"
+          tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
+      - name: Check that it starts
+        if: matrix.arch != 'amd64' || matrix.os != 'darwin'
+        run: dist/*/hn-live --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum *.tar.gz > checksums.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes *.tar.gz checksums.txt
